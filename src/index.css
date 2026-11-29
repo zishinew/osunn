@@ -679,36 +679,6 @@ body {
   cursor: pointer;
 }
 
-/* ── click to enter ──────────────────────────────────────────────────── */
-
-.gate {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  background: rgba(16, 60, 130, 0.16);
-}
-.gate[aria-busy="true"] { cursor: progress; }
-.gate-label {
-  display: block;
-  font-size: 16px;
-  font-weight: 650;
-  color: #fff;
-}
-.gate-pulse { animation: pulse 2.4s ease-in-out infinite; }
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.55;
-  }
-}
-
 /* Move the artwork inside the scene hit targets so their hover bounds stay stable. */
 .btn,
 .icon-link,
@@ -717,8 +687,6 @@ body {
     background-color 160ms ease,
     scale 160ms var(--scene-ease);
 }
-.gate { transition: background-color 160ms ease; }
-.gate-label { transition: translate 160ms var(--scene-ease); }
 .gubby img {
   transform-origin: 60% 90%;
   transition: scale 160ms var(--scene-ease);
@@ -728,7 +696,6 @@ body {
 @media (hover: hover) and (pointer: fine) {
   :is(.btn, .sound-btn):hover { background-color: #eef4ff; }
   .icon-link:hover { background-color: rgb(255 255 255 / 16%); }
-  .gate[aria-busy="false"]:hover { background-color: rgb(16 60 130 / 10%); }
   .hanging-cloud:not([data-grabbed]) .hanging-cloud-hit:enabled:hover .hanging-cloud-art {
     filter: brightness(1.09);
   }
@@ -736,6 +703,5 @@ body {
 
 @media (hover: hover) and (pointer: fine) {
   :is(.btn, .icon-link, .sound-btn):hover:not(:active) { scale: 1.04; }
-  .gate[aria-busy="false"]:hover .gate-label { translate: 0 -2px; }
   .gubby button:hover img { scale: 1.035; }
 }

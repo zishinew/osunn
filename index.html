@@ -14,27 +14,246 @@
     <link rel="preload" href="/lbp/toggle.webp" as="image" type="image/webp" />
     <link rel="preload" href="/lbp/swoop.webp" as="image" type="image/webp" />
     <link rel="preload" href="/sky/cloud-bank.webp" as="image" type="image/webp" />
+    <!-- the wordmark's font (Vite points this at the same hashed file the stylesheet uses) -->
+    <link rel="preload" href="./node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <style>
-      /* the loading screen, painted before any script arrives; it looks like the gate (src/ui/Gate.tsx),
-         which replaces it, keeps the label pulsing in step, and turns it into "click to enter" when ready */
-      .boot {
+      /* ── the entry screen ─────────────────────────────────────────────────────────────────────────
+         Painted before any script arrives, so it's here rather than in the stylesheet. It's one element for
+         its whole life: src/ui/Gate.tsx takes it over and moves it through data-state="loading" → "ready"
+         → "leaving" (then removes it), so nothing restarts or blinks on the way. */
+      .gate {
+        --beat: 384.6ms; /* 156 BPM, the tempo of the beat that starts on entry */
+        --ease: cubic-bezier(0.23, 1, 0.32, 1);
+        --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
         position: fixed;
         inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: linear-gradient(rgb(16 60 130 / 16%), rgb(16 60 130 / 16%)), radial-gradient(ellipse at 48% 39%, #3f9ddd, #207dbe);
+        z-index: 50;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        overflow: hidden;
         color: #fff;
         font: 650 16px/1.5 "Geist Variable", "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;
         -webkit-font-smoothing: antialiased;
+        -webkit-tap-highlight-color: transparent;
+        user-select: none;
         cursor: progress;
+        background:
+          radial-gradient(ellipse 48% 40% at 50% 44%, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0) 72%),
+          linear-gradient(rgb(26 132 214), rgb(56 164 232) 52%, rgb(124 202 244) 84%, rgb(176 226 248));
+        transition: opacity 560ms var(--ease) 160ms, visibility 0s linear 720ms;
       }
-      .boot-label { animation: boot-pulse 2.4s ease-in-out infinite; }
-      @keyframes boot-pulse { 50% { opacity: 0.55; } }
+      .gate[data-state="ready"] { cursor: pointer; }
+      .gate[data-state="leaving"] { opacity: 0; visibility: hidden; pointer-events: none; }
+      .gate:focus { outline: none; }
+
+      /* the same cloud bank that sits behind gubby in the scene, low on the horizon */
+      .gate-clouds {
+        position: absolute;
+        left: 50%;
+        bottom: 0;
+        width: max(1100px, 118vw);
+        aspect-ratio: 8 / 3;
+        background: url(/sky/cloud-bank.webp) center top / 100% auto no-repeat;
+        opacity: 0.9;
+        translate: -50% 50%;
+        transition: translate 700ms var(--ease), opacity 500ms ease;
+      }
+      .gate[data-state="leaving"] .gate-clouds { translate: -50% 62%; opacity: 0; }
+
+      .gate-body {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding-bottom: 4svh;
+      }
+
+      /* gubby, grooving on the beat: a squash on every beat, a sway across two */
+      .gate-gubby {
+        position: relative;
+        height: clamp(118px, 21svh, 196px);
+        aspect-ratio: 342 / 394;
+        opacity: 0;
+        translate: 0 10px;
+        transition: opacity 380ms ease, translate 600ms var(--spring);
+      }
+      .gate[data-art] .gate-gubby { opacity: 1; translate: 0 0; }
+      .gate[data-state="leaving"] .gate-gubby {
+        opacity: 0;
+        translate: 0 -34px;
+        transition: opacity 260ms ease-in, translate 320ms cubic-bezier(0.5, 0, 0.75, 0);
+      }
+      .gate-gubby-shadow {
+        position: absolute;
+        left: 14%;
+        right: 18%;
+        bottom: -2%;
+        height: 11%;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgb(8 44 98 / 0.32), rgb(8 44 98 / 0));
+        animation: gate-shadow var(--beat) linear infinite;
+      }
+      .gate-gubby-sway {
+        position: absolute;
+        inset: 0;
+        transform-origin: 56% 96%;
+        animation: gate-sway var(--beat) ease-in-out infinite alternate;
+      }
+      .gate-gubby img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        transform-origin: 56% 96%;
+        animation: gate-bop var(--beat) linear infinite;
+        filter: drop-shadow(0 10px 18px rgb(8 44 98 / 0.16));
+        -webkit-user-drag: none;
+      }
+      @keyframes gate-bop {
+        0% { scale: 1.045 0.94; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+        28% { scale: 0.985 1.025; translate: 0 -3%; animation-timing-function: ease-in-out; }
+        62% { scale: 1 1; translate: 0 0; }
+        86% { scale: 1 1; animation-timing-function: ease-in; }
+        100% { scale: 1.045 0.94; }
+      }
+      @keyframes gate-shadow {
+        0% { scale: 1.08 1; opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+        28% { scale: 0.92 0.9; opacity: 0.75; animation-timing-function: ease-in-out; }
+        62%, 86% { scale: 1 1; opacity: 0.9; animation-timing-function: ease-in; }
+        100% { scale: 1.08 1; opacity: 1; }
+      }
+      @keyframes gate-sway {
+        from { rotate: -2.6deg; }
+        to { rotate: 2.6deg; }
+      }
+
+      /* the wordmark, like the title it becomes; it waits for its font so it never shows in a fallback face */
+      .gate-title {
+        margin-top: clamp(14px, 2.4svh, 26px);
+        font-size: clamp(58px, 9.4vw, 116px);
+        line-height: 1;
+        font-weight: 720;
+        letter-spacing: -0.055em;
+        text-shadow: 0 1px 2px rgb(12 60 100 / 0.25), 0 2px 14px rgb(12 60 100 / 0.3);
+        opacity: 0;
+        translate: 0 10px;
+        transition: opacity 500ms ease, translate 700ms var(--ease);
+      }
+      .gate-title .title-ink { display: inline-block; padding: 0.06em 0.12em; filter: url(#rough); }
+      .gate[data-font] .gate-title { opacity: 1; translate: 0 0; }
+      .gate[data-state="leaving"] .gate-title {
+        opacity: 0;
+        translate: 0 -12px;
+        transition: opacity 300ms ease-in, translate 400ms var(--ease);
+      }
+
+      /* loading dots and "click to enter" share one slot, so nothing moves when one turns into the other */
+      .gate-status {
+        display: grid;
+        place-items: center;
+        height: 48px;
+        margin-top: clamp(18px, 3svh, 30px);
+        transition: opacity 220ms ease, scale 300ms var(--ease);
+      }
+      .gate-status > * { grid-area: 1 / 1; }
+      .gate[data-state="leaving"] .gate-status { opacity: 0; scale: 0.92; }
+
+      .gate-dots {
+        display: flex;
+        gap: 9px;
+        transition: opacity 180ms ease, scale 240ms var(--ease);
+      }
+      .gate-dots i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 3px rgb(6 30 60 / 0.3);
+        animation: gate-dot calc(var(--beat) * 3) linear infinite;
+      }
+      .gate-dots i:nth-child(2) { animation-delay: var(--beat); }
+      .gate-dots i:nth-child(3) { animation-delay: calc(var(--beat) * 2); }
+      @keyframes gate-dot {
+        0% { translate: 0 0; opacity: 0.5; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+        13% { translate: 0 -8px; opacity: 1; animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+        30%, 100% { translate: 0 0; opacity: 0.5; }
+      }
+      .gate:not([data-state="loading"]) .gate-dots { opacity: 0; scale: 0.6; }
+
+      .gate-cta-pop {
+        opacity: 0;
+        scale: 0.86;
+        translate: 0 6px;
+        transition: opacity 240ms ease, scale 520ms var(--spring), translate 520ms var(--spring);
+      }
+      .gate[data-state="ready"] .gate-cta-pop { opacity: 1; scale: 1; translate: 0 0; transition-delay: 120ms; }
+      /* just a line of text: the whole screen is what you click, so nothing here looks like a button */
+      .gate-cta {
+        display: block;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: clamp(16px, 1.5vw, 19px);
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        text-shadow: 0 1px 2px rgb(12 60 100 / 0.3), 0 2px 10px rgb(12 60 100 / 0.25);
+        animation: gate-breathe calc(var(--beat) * 2) ease-in-out infinite alternate;
+      }
+      @keyframes gate-breathe {
+        from { opacity: 0.7; }
+        to { opacity: 1; }
+      }
+      .gate-cta .tap { display: none; }
+      @media (hover: none) and (pointer: coarse) {
+        .gate-cta .click { display: none; }
+        .gate-cta .tap { display: inline; }
+      }
+      .gate:focus-visible .gate-cta { outline: 2px solid #fff; outline-offset: 2px; }
     </style>
   </head>
   <body>
-    <div id="root"><div class="boot" role="status"><span class="boot-label">loading…</span></div></div>
+    <button id="gate" class="gate" type="button" data-state="loading" aria-busy="true" aria-label="loading" autofocus>
+      <span class="gate-clouds" aria-hidden="true"></span>
+      <span class="gate-body" aria-hidden="true">
+        <span class="gate-gubby">
+          <span class="gate-gubby-shadow"></span>
+          <span class="gate-gubby-sway"><img src="/gubby.webp" alt="" width="342" height="394" draggable="false" /></span>
+        </span>
+        <span class="gate-title"><span class="title-ink">osunn</span></span>
+        <span class="gate-status">
+          <span class="gate-dots"><i></i><i></i><i></i></span>
+          <span class="gate-cta-pop">
+            <span class="gate-cta"><span class="click">click</span><span class="tap">tap</span> to enter</span>
+          </span>
+        </span>
+      </span>
+    </button>
+    <!-- dry-brush edge for the wordmark and the title (filter: url(#rough)): a little wobble plus a few specks where the paint skipped -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <filter id="rough" x="-5%" y="-15%" width="110%" height="130%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="4" result="warp" />
+        <feDisplacementMap in="SourceGraphic" in2="warp" scale="3.5" xChannelSelector="R" yChannelSelector="G" result="wobbly" />
+        <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="1" seed="9" result="speck" />
+        <feColorMatrix in="speck" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -3.2 0 0 0 3.02" result="mask" />
+        <feComposite in="wobbly" in2="mask" operator="in" />
+      </filter>
+    </svg>
+    <script>
+      // gubby and the wordmark fade in once they can show properly (image decoded, font loaded), and a click
+      // before the app has loaded is kept: it enters as soon as the scene is ready (src/ui/Gate.tsx)
+      (() => {
+        const gate = document.getElementById("gate");
+        const img = gate.querySelector("img");
+        const show = (what) => gate.setAttribute("data-" + what, "");
+        img.decode().then(() => show("art"), () => show("art"));
+        document.fonts.load('720 1em "Geist Variable"', "osunn").finally(() => show("font"));
+        setTimeout(() => show("font"), 1500);
+        gate.addEventListener("click", () => gate.setAttribute("data-requested", ""), { once: true });
+      })();
+    </script>
+    <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
