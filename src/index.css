@@ -1,0 +1,727 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Geist Variable", "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+/* the globe sets the scale for everything around it */
+:root {
+  --D: min(68vw, 88svh, 1150px); /* globe diameter */
+  --SHOW: 0.38; /* how much of it rises above the bottom edge */
+  --GH: calc(var(--D) * 0.32); /* gubby's height */
+  /* measured from the bottom of the screen: */
+  --rim: calc(var(--D) * (var(--SHOW) - 0.017)); /* top of the globe */
+  --feet: calc(var(--rim) - var(--GH) * 0.195 - var(--D) * 0.012); /* bottom of gubby's art: back feet on the rim, front feet on the front face */
+  --hz: calc(var(--rim) * 0.56); /* the meadow's horizon sits well below the globe's top */
+  --meadow-horizon: var(--hz);
+  --cloud-top: calc(var(--hz) + var(--GH) * 1.63);
+}
+@media (max-aspect-ratio: 4/5) {
+  :root {
+    --D: min(150vw, 68svh);
+    --SHOW: 0.4;
+    --GH: calc(var(--D) * 0.36);
+    --meadow-horizon: calc(var(--rim) * 0.96);
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 520;
+  line-height: 1.5;
+  color: #fff;
+  background: #40a6e6;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The layers are laid out and painted behind the gate, then enter in depth order. */
+.site {
+  --scene-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  background: radial-gradient(ellipse at 48% 39%, #3f9ddd, #207dbe);
+}
+.site [data-reveal] {
+  transition: opacity var(--reveal-duration, 540ms) var(--scene-ease) var(--reveal-delay, 0ms),
+    translate var(--reveal-duration, 540ms) var(--scene-ease) var(--reveal-delay, 0ms);
+}
+.site[data-entered="false"] [data-reveal] {
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 var(--reveal-y, 11px);
+}
+[data-reveal="backdrop"] { --reveal-y: 0px; --reveal-duration: 620ms; }
+[data-reveal="cloud-bank"] { --reveal-delay: 65ms; --reveal-y: 24px; --reveal-duration: 670ms; }
+[data-reveal="globe"] { --reveal-delay: 120ms; --reveal-y: 42px; --reveal-duration: 640ms; }
+[data-reveal="meadow"] { --reveal-delay: 235ms; --reveal-y: 15px; }
+[data-reveal="pendant"] { --reveal-delay: 205ms; --reveal-y: -28px; --reveal-duration: 650ms; }
+[data-reveal="pendant"].hanging-cloud--right { --reveal-delay: 305ms; }
+[data-reveal="sticker"] { --reveal-delay: 330ms; --reveal-y: 14px; }
+[data-reveal="sticker"].sticker-notes { --reveal-delay: 400ms; }
+[data-reveal="sticker"].sticker-star { --reveal-delay: 450ms; }
+[data-reveal="sticker"].bf-1 { --reveal-delay: 500ms; }
+[data-reveal="sticker"].bf-2 { --reveal-delay: 550ms; }
+[data-reveal="sticker"].bf-3 { --reveal-delay: 600ms; }
+[data-reveal="swoop"] { --reveal-delay: 355ms; --reveal-y: -18px; }
+[data-reveal="swoop-shadow"] { --reveal-delay: 355ms; --reveal-y: 0px; }
+[data-reveal="grain"] { --reveal-delay: 140ms; --reveal-y: 0px; }
+[data-reveal="fine-print"] { --reveal-delay: 640ms; --reveal-y: 4px; --reveal-duration: 310ms; }
+.site[data-entered="false"] :is(.cloud-bank, .sticker, .butterfly, .bf-wing) { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .site [data-reveal] { transition: opacity 160ms var(--scene-ease); }
+  .site[data-entered="false"] [data-reveal] { translate: none; }
+  .site :is(.cloud-bank, .sticker, .butterfly, .bf-wing, .gate-label) { animation: none; }
+}
+
+/* ── painted world: sky, meadow, cloud bank, stickers ─────────────────── */
+
+/* the horizon and everything sitting on it hang off gubby's feet */
+.horizon-probe,
+.scene-anchor,
+.sticker-anchor {
+  position: absolute;
+  left: 50%;
+  bottom: var(--hz);
+  width: 0;
+  height: 0;
+}
+.horizon-probe {
+  bottom: var(--meadow-horizon);
+}
+/* stickers hang off gubby's feet so they sit just behind him */
+.sticker-anchor {
+  bottom: var(--feet);
+}
+
+.cloud-bank {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--GH) * -0.12);
+  width: calc(var(--GH) * 5.2);
+  transform: translateX(-48%);
+  animation: bank 40s ease-in-out infinite alternate;
+}
+@keyframes bank {
+  from {
+    transform: translateX(-49.5%);
+  }
+  to {
+    transform: translateX(-46.5%);
+  }
+}
+
+.hanging-clouds {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.hanging-cloud-mount {
+  position: absolute;
+  top: 0;
+  width: 0;
+  height: var(--cord-drop);
+  /* Project the whole moving silhouette into the sky from a fixed light direction. */
+  filter: drop-shadow(calc(var(--cloud-width) * -0.077) calc(var(--cloud-width) * 0.072) max(0.35px, calc(var(--cloud-width) * 0.004)) #122d67c2);
+}
+.hanging-cloud {
+  position: absolute;
+  inset: 0;
+  transform-origin: top left;
+}
+.hanging-cloud--left {
+  --cloud-width: clamp(108px, calc(var(--GH) * 0.66), 188px);
+  --cord-drop: clamp(106px, 22svh, 252px);
+  left: clamp(72px, 16vw, 310px);
+}
+.hanging-cloud--right {
+  --cloud-width: clamp(95px, calc(var(--GH) * 0.56), 164px);
+  --cord-drop: clamp(144px, 30.5svh, 342px);
+  right: clamp(79px, 14vw, 290px);
+}
+.hanging-cloud-cord {
+  position: absolute;
+  top: 0;
+  left: -1px;
+  width: 2px;
+  height: 100%;
+  border-radius: 0 0 1px 1px;
+  background:
+    repeating-linear-gradient(145deg, transparent 0 1.2px, #80573752 1.2px 2px, transparent 2px 3.1px),
+    linear-gradient(90deg, #a07b56, #f2d8a8 51%, #bd976c);
+}
+.hanging-cloud-cord::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--cloud-width) * -0.1);
+  bottom: 100%;
+  width: 100%;
+  background: inherit;
+}
+.hanging-cloud-hit {
+  position: absolute;
+  top: calc(var(--cord-drop) - var(--cloud-width) * var(--tie-y));
+  left: 0;
+  width: var(--cloud-width);
+  translate: var(--tie-x) 0;
+  border-radius: 24%;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+.hanging-cloud[data-grabbed] .hanging-cloud-hit { cursor: grabbing; }
+.hanging-cloud-hit:disabled { pointer-events: none; }
+.hanging-cloud-hit:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.hanging-cloud-art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@media (max-width: 1024px) {
+  .hanging-cloud--left {
+    --cloud-width: clamp(65px, 17.2vw, 118px);
+    --cord-drop: clamp(206px, 41.6svh, 386px);
+    left: max(30px, 8.5vw, calc(env(safe-area-inset-left) + 22px));
+  }
+  .hanging-cloud--right {
+    --cloud-width: clamp(59px, 15.7vw, 106px);
+    --cord-drop: clamp(216px, 45.5svh, 427px);
+    right: max(31px, 8.5vw, calc(env(safe-area-inset-right) + 22px));
+  }
+}
+.sticker {
+  position: absolute;
+  animation: sway 6s ease-in-out infinite alternate;
+}
+.sticker-rainbow {
+  left: calc(var(--GH) * -1.02);
+  bottom: calc(var(--GH) * 0.6);
+  width: calc(var(--GH) * 0.86);
+  rotate: -8deg;
+}
+.sticker-notes {
+  left: calc(var(--GH) * -1.29);
+  bottom: calc(var(--GH) * 0.10);
+  width: calc(var(--GH) * 0.46); /* widths match SIZE in stickers.ts */
+  rotate: -9deg;
+  animation-delay: -2s;
+}
+.sticker-star {
+  left: calc(var(--GH) * -1.36);
+  bottom: calc(var(--GH) * 0.5);
+  width: calc(var(--GH) * 0.22);
+  rotate: 12deg;
+  animation-delay: -4s;
+}
+/* tall screens: pull the left-hand stickers in so they stay on screen */
+@media (max-aspect-ratio: 4/5) {
+  .sticker-notes {
+    left: calc(var(--GH) * -0.95);
+    bottom: calc(var(--GH) * 0.23);
+    width: calc(var(--GH) * 0.31);
+  }
+  .sticker-star {
+    left: calc(var(--GH) * -0.9);
+    bottom: calc(var(--GH) * 1.1);
+    width: calc(var(--GH) * 0.2);
+  }
+}
+@keyframes sway {
+  from {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  to {
+    transform: translateY(calc(var(--GH) * -0.03)) rotate(1.5deg);
+  }
+}
+
+.butterfly {
+  position: absolute;
+  width: calc(var(--GH) * 0.17);
+  aspect-ratio: 200 / 210;
+  animation: flutter 7s ease-in-out infinite;
+}
+.bf-1 {
+  left: calc(var(--GH) * 0.26);
+  bottom: calc(var(--GH) * 0.72);
+}
+.bf-2 {
+  left: calc(var(--GH) * 1.45);
+  bottom: calc(var(--GH) * 0.54);
+  width: calc(var(--GH) * 0.14);
+  animation-duration: 9s;
+}
+.bf-3 {
+  left: calc(var(--GH) * 0.6);
+  bottom: calc(var(--GH) * 0.9);
+  width: calc(var(--GH) * 0.12);
+  animation-duration: 8s;
+}
+@media (max-aspect-ratio: 4/5) {
+  .bf-2 {
+    left: calc(var(--GH) * -0.67);
+    bottom: calc(var(--GH) * 0.99);
+  }
+}
+.bf-wing {
+  position: absolute;
+  top: 0;
+  width: 50%;
+  height: 100%;
+  animation: flap 0.22s ease-in-out infinite alternate;
+}
+.bf-left {
+  left: 0;
+  transform-origin: 100% 50%;
+}
+.bf-right {
+  left: 50%;
+  transform-origin: 0% 50%;
+}
+.bf-flip {
+  scale: -1 1;
+}
+.bf-body {
+  position: absolute;
+  left: 35%;
+  top: 0;
+  width: 30%;
+  height: 100%;
+}
+@keyframes flap {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0.3);
+  }
+}
+@keyframes flutter {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(-8deg);
+  }
+  25% {
+    transform: translate(calc(var(--GH) * 0.12), calc(var(--GH) * -0.08)) rotate(6deg);
+  }
+  50% {
+    transform: translate(calc(var(--GH) * 0.04), calc(var(--GH) * -0.16)) rotate(-4deg);
+  }
+  75% {
+    transform: translate(calc(var(--GH) * -0.08), calc(var(--GH) * -0.06)) rotate(10deg);
+  }
+}
+
+
+/* paper grain over all the artwork (not the text) */
+.grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: var(--grain);
+  background-size: 220px 220px;
+  mix-blend-mode: soft-light;
+  opacity: 0.09;
+}
+
+/* ── stage: globe at the bottom middle, gubby standing on top ───────── */
+
+.globe {
+  position: absolute;
+  left: 50%;
+  top: calc(100% - var(--D) * var(--SHOW));
+  width: var(--D);
+  height: var(--D);
+  transform: translateX(-50%);
+}
+.globe canvas {
+  /* the planet throws its shadow onto the scenery behind it, away from the top-left light */
+  filter: drop-shadow(calc(var(--D) * 0.04) calc(var(--D) * 0.022) calc(var(--D) * 0.03) rgba(14, 50, 34, 0.55));
+}
+.globe-placeholder {
+  position: absolute;
+  inset: 1.7%;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 31% 26%, #b2d47c 0%, #77a65d 10%, transparent 32%),
+    radial-gradient(ellipse at 63% 23%, #a1c168 0%, #719a52 15%, transparent 30%),
+    radial-gradient(circle at 35% 19%, #448dc1, #255d8e 61%, #14395f 83%);
+  transition: opacity 230ms var(--scene-ease);
+}
+.contact-clip {
+  /* the sphere inside the canvas (it has a little padding for the fuzzy edge) */
+  position: absolute;
+  inset: 0;
+  clip-path: circle(48.3% at 50% 50%);
+  pointer-events: none;
+}
+
+.world-character--sackboy {
+  --character-x: min(37vw, calc(var(--D) * 0.57));
+  --character-floor: calc(var(--meadow-horizon) * 0.64);
+  --character-width: calc(var(--D) * 0.125);
+}
+.world-character--oddsock {
+  --character-x: max(-39vw, calc(var(--D) * -0.68));
+  --character-floor: calc(var(--meadow-horizon) * 0.37);
+  --character-width: calc(var(--D) * 0.148);
+}
+.world-character--swoop {
+  --character-x: calc(var(--D) * 0.14);
+  --character-floor: calc(var(--D) * 0.18);
+  --character-width: calc(var(--D) * 0.123);
+  --character-lift: calc(var(--D) * 0.344);
+}
+.world-character--toggle {
+  --character-x: max(-28vw, calc(var(--D) * -0.47));
+  --character-floor: calc(var(--meadow-horizon) * 0.86);
+  --character-width: calc(var(--D) * 0.068);
+}
+
+.world-cast {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+.world-character {
+  position: absolute;
+  left: calc(50% + var(--character-x));
+  bottom: calc(var(--character-floor) + var(--character-lift, 0px));
+  width: var(--character-width);
+  height: auto;
+  translate: -50%;
+}
+.world-cast[data-rigged] .world-character {
+  opacity: 0;
+}
+.world-character-rigs {
+  position: absolute;
+}
+.meadow-foliage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.character-shadow {
+  position: absolute;
+  left: calc(50% + var(--character-x));
+  width: calc(var(--character-width) * 1.03);
+  height: calc(var(--character-width) * 0.27);
+  border-radius: 50%;
+  --shadow-ink: #111c35;
+  background:
+    radial-gradient(ellipse at 34% 35%, #0e1b38b3, transparent 38%),
+    radial-gradient(ellipse at 63% 35%, #0e1b38b3, transparent 38%),
+    radial-gradient(ellipse at 52% 52%, #15233a56, transparent 68%);
+  mix-blend-mode: multiply;
+}
+.character-shadow-projection {
+  position: absolute;
+  inset: 34% 0 -52%;
+  filter: blur(calc(var(--character-width) * 0.037));
+  opacity: 0.61;
+  transform-origin: 50% 0;
+  transform: skewX(48deg) scaleY(0.83);
+}
+.character-shadow-projection::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--shadow-ink);
+  mask: var(--character-silhouette) center / 100% 100% no-repeat;
+  transform: scaleY(-1);
+}
+.character-shadow--globe {
+  top: calc(var(--D) * var(--SHOW) - var(--character-floor));
+  translate: -50% -34%;
+}
+.character-shadow--meadow {
+  bottom: var(--character-floor);
+  translate: -50% 66%;
+  --shadow-ink: #284021;
+  opacity: 0.72;
+  background:
+    radial-gradient(ellipse at 29% 34%, #2139129e, transparent 33%),
+    radial-gradient(ellipse at 57% 36%, #263e1c87, transparent 35%),
+    radial-gradient(ellipse at 51% 55%, #26442558, transparent 70%);
+}
+.character-shadow--globe.world-character--swoop {
+  left: calc(50% + var(--character-x) + var(--character-width) * 0.15);
+  height: calc(var(--character-width) * 0.35);
+  background: none;
+}
+.world-character--swoop .character-shadow-projection {
+  inset: 5% 0 -16%;
+  filter: blur(calc(var(--character-width) * 0.066));
+  opacity: 0.46;
+  transform: skewX(20deg) scaleY(0.72);
+}
+@media (max-aspect-ratio: 4/5) {
+  .world-character--sackboy {
+    --character-x: calc(50vw - clamp(27px, 10.5vw, 64px));
+    --character-floor: calc(var(--meadow-horizon) * 0.914);
+    --character-width: clamp(44px, 14.3vw, 69px);
+  }
+  .world-character--oddsock {
+    --character-x: calc(-50vw + clamp(33px, 9.4vw, 65px));
+    --character-floor: calc(var(--meadow-horizon) * 0.775);
+    --character-width: clamp(52px, 16.8vw, 80px);
+  }
+  .world-character--swoop {
+    --character-x: min(calc(var(--D) * 0.06), 8.5vw);
+    --character-floor: calc(var(--D) * 0.197);
+    --character-width: calc(var(--D) * 0.109);
+    --character-lift: calc(var(--D) * 0.38);
+  }
+  .world-character--toggle {
+    --character-x: calc(-50vw + clamp(67px, 20.5vw, 128px));
+    --character-floor: calc(var(--meadow-horizon) * 0.975);
+    --character-width: clamp(27px, 7.9vw, 42px);
+  }
+}
+
+/* invisible: the box gubby's art occupies, measured to place his shadow (drawn by the globe shader) */
+.footprint {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--D) * var(--SHOW) - var(--feet) - var(--GH));
+  height: var(--GH);
+  aspect-ratio: 342 / 394;
+  transform: translateX(-54%);
+  visibility: hidden;
+}
+.gubby-wrap {
+  position: absolute;
+  left: 50%;
+  bottom: var(--feet);
+  width: 0;
+  height: 0;
+}
+.gubby {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: var(--GH);
+  aspect-ratio: 342 / 394;
+  transform: translateX(-54%);
+  transform-origin: 60% 90%;
+  will-change: transform;
+}
+.gubby img {
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.gubby button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 6px;
+  border-radius: 12px;
+}
+.speech {
+  position: absolute;
+  left: calc(var(--GH) * -0.42);
+  bottom: calc(var(--GH) * 0.98);
+  transform-origin: 80% 100%;
+  padding: 5px 11px;
+  border-radius: 6px;
+  background: #fff;
+  color: #000;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ── text: name up top, about centred in the open sky above gubby ───── */
+
+.hero {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: calc(env(safe-area-inset-top) + clamp(26px, 6.5svh, 70px));
+  bottom: max(calc(var(--cloud-top) + 10px), calc(var(--feet) + var(--GH) + 14px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 24px;
+  text-align: center;
+  pointer-events: none;
+  text-shadow: 0 1px 2px rgba(12, 60, 100, 0.25), 0 2px 14px rgba(12, 60, 100, 0.3);
+}
+.hero-title {
+  margin: 0;
+  flex: none;
+  font-size: clamp(46px, 6.2vw, 84px);
+  line-height: 1;
+  font-weight: 720;
+  letter-spacing: -0.055em;
+}
+.title-ink {
+  display: inline-block;
+  padding: 0.06em 0.12em;
+  filter: url(#rough);
+}
+.hero-mid {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 14px;
+}
+.hero-bio {
+  margin: 0;
+  max-width: 34em;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 520;
+  text-wrap: balance;
+  pointer-events: auto;
+}
+@media (max-width: 480px) {
+  .hero-bio {
+    font-size: 15px;
+    line-height: 23px;
+  }
+}
+
+/* ── links along the bottom ──────────────────────────────────────────── */
+
+.links {
+  position: fixed;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: max-content;
+  bottom: calc(env(safe-area-inset-bottom) + 18px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+/* the fine print, under the links */
+.disclaimer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) + 3px);
+  margin: 0;
+  padding: 0 12px;
+  text-align: center;
+  font-size: 9px;
+  line-height: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.62);
+  text-shadow: 0 1px 2px rgba(6, 30, 60, 0.45);
+  pointer-events: none;
+}
+.links-row {
+  display: flex;
+  gap: 8px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 5.6px;
+  padding: 8px 16.8px;
+  background: #fff;
+  color: #000;
+  font-size: 15.2px;
+  font-weight: 650;
+  line-height: 1.55;
+  text-decoration: none;
+  transition:
+    background-color 0.2s ease,
+    transform 0.15s ease;
+}
+.btn:hover {
+  background: #eef4ff;
+}
+.btn:active {
+  transform: scale(0.96);
+}
+
+.icon-link {
+  display: inline-flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5.6px;
+  color: #f1f6ff;
+  filter: drop-shadow(0 1px 3px rgba(6, 30, 60, 0.35));
+  transition:
+    opacity 0.2s ease,
+    transform 0.15s ease;
+}
+.icon-link:hover {
+  opacity: 0.8;
+}
+.icon-link:active {
+  transform: scale(0.92);
+}
+
+.btn:focus-visible,
+.icon-link:focus-visible,
+.sound-btn:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.sound-btn {
+  position: fixed;
+  z-index: 20;
+  right: calc(16px + env(safe-area-inset-right));
+  top: calc(16px + env(safe-area-inset-top));
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #fff;
+  color: #000;
+  cursor: pointer;
+}
+
+/* ── click to enter ──────────────────────────────────────────────────── */
+
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background: rgba(16, 60, 130, 0.16);
+}
+.gate[aria-busy="true"] { cursor: wait; }
+.gate-label {
+  font-size: 16px;
+  font-weight: 650;
+  color: #fff;
+  animation: pulse 2.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
