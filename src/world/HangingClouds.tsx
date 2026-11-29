@@ -1,4 +1,4 @@
-import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
+import { type PointerEvent as ReactPointerEvent, useEffect, useRef } from "react";
 import { clamp } from "../art/rand";
 import { Painted } from "./Painted";
 import { CLOUD_TIE, paintHangingCloudSmall, paintHangingCloudWide } from "./stickers";
@@ -20,7 +20,6 @@ type Grab = {
 function HangingCloud({ side, paint, entered }: { side: "left" | "right"; paint: () => HTMLCanvasElement; entered: boolean }) {
   const arm = useRef<HTMLDivElement>(null);
   const hit = useRef<HTMLButtonElement>(null);
-  const [reduced, setReduced] = useState(false);
   const wave = useRef({ angle: 0, speed: 0, min: 0, max: 0, length: 1, x: 0, y: 0, paused: false, grab: null as Grab | null });
   const inward = side === "left" ? -1 : 1;
 
@@ -34,7 +33,6 @@ function HangingCloud({ side, paint, entered }: { side: "left" | "right"; paint:
     const button = hit.current!;
     const mount = element.parentElement!;
     const host = mount.parentElement!;
-    const media = matchMedia("(prefers-reduced-motion: reduce)");
     const live = wave.current;
     let frame = 0, last = 0, seconds = 0;
 
@@ -74,14 +72,12 @@ function HangingCloud({ side, paint, entered }: { side: "left" | "right"; paint:
     const sync = () => {
       cancelAnimationFrame(frame);
       last = 0;
-      live.paused = !entered || media.matches || document.hidden;
-      setReduced(media.matches);
+      live.paused = !entered || document.hidden;
       if (live.paused) {
         const grab = live.grab;
         live.grab = null;
         if (grab && button.hasPointerCapture(grab.id)) button.releasePointerCapture(grab.id);
         live.speed = 0;
-        if (media.matches) live.angle = 0;
         element.removeAttribute("data-grabbed");
         draw();
       } else {
@@ -94,12 +90,10 @@ function HangingCloud({ side, paint, entered }: { side: "left" | "right"; paint:
     observer.observe(mount);
     measure();
     sync();
-    media.addEventListener("change", sync);
     document.addEventListener("visibilitychange", sync);
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
-      media.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
     };
   }, [entered, inward]);
@@ -161,7 +155,7 @@ function HangingCloud({ side, paint, entered }: { side: "left" | "right"; paint:
           type="button"
           className="hanging-cloud-hit"
           aria-label={`Swing the ${side} cloud`}
-          disabled={reduced || !entered}
+          disabled={!entered}
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={finish}

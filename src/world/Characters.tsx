@@ -21,7 +21,7 @@ const meadowPlots = [
   { id: "sackboy", seed: 93, shrub: { spread: 0.24, height: 0.43 } },
   { id: "oddsock", seed: 60, shrub: { spread: -0.24, height: 0.46 } },
 ] as const;
-const spriteUrl = (id: CharacterId) => `${import.meta.env.BASE_URL}lbp/${id}.png`;
+const spriteUrl = (id: CharacterId) => `${import.meta.env.BASE_URL}lbp/${id}.webp`;
 const FRAME_INTERVAL = 1000 / 30;
 type ShadowRef = RefObject<HTMLDivElement | null>;
 
@@ -83,7 +83,6 @@ export function WorldCharacters({ animate, surface, swoopShadow }: { animate: bo
     const host = hostRef.current!;
     const canvas = canvasRef.current!;
     const images = Array.from(host.querySelectorAll<HTMLImageElement>(".world-character"));
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     let renderer: CharacterRigGL | undefined;
     let frame = 0, last = 0, elapsed = 0;
     let ready = false, stopped = false, attempted = false;
@@ -114,8 +113,7 @@ export function WorldCharacters({ animate, surface, swoopShadow }: { animate: bo
 
     const syncMotion = () => {
       pause();
-      if (reduced.matches) showStill();
-      if (stopped || reduced.matches || document.hidden || !ready) return;
+      if (stopped || document.hidden || !ready) return;
       if (!attempted) {
         attempted = true;
         try {
@@ -150,7 +148,6 @@ export function WorldCharacters({ animate, surface, swoopShadow }: { animate: bo
 
     const observer = new ResizeObserver(resize);
     observer.observe(host);
-    reduced.addEventListener("change", syncMotion);
     document.addEventListener("visibilitychange", syncMotion);
     canvas.addEventListener("webglcontextlost", loseContext);
     canvas.addEventListener("webglcontextrestored", restoreContext);
@@ -165,7 +162,6 @@ export function WorldCharacters({ animate, surface, swoopShadow }: { animate: bo
       stopped = true;
       pause();
       observer.disconnect();
-      reduced.removeEventListener("change", syncMotion);
       document.removeEventListener("visibilitychange", syncMotion);
       canvas.removeEventListener("webglcontextlost", loseContext);
       canvas.removeEventListener("webglcontextrestored", restoreContext);

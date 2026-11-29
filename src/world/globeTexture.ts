@@ -1,10 +1,11 @@
 // The knitted earth, LBP-style: steel-blue knit ocean with felt continents appliquéd on top.
 // Produces an equirectangular colour map + a matching height map (for lighting the relief).
-// The site loads a baked copy from public/globe/ (painting it live froze the page on launch):
-// after changing anything here, run `npm run bake:globe`.
+// The site loads a baked copy from public/globe/ (painting it live froze the page on launch) and only
+// imports this module if those files fail: after changing anything here, run `npm run bake:globe`.
 import { feltTexture, stampColour, stampHeight, yarn } from "../art/knit";
 import { canvas, ctx2d, rng } from "../art/rand";
 import { LAND, SEAS, antarctica, biome, type Biome } from "./continents";
+import type { GlobeTexture } from "./globeAssets";
 
 const OCEAN = yarn("#3a8cc8", 0.05);
 const OCEAN_GAP = "#123a66";
@@ -68,19 +69,6 @@ function insetRing(pts: Pt[], d: number): Pt[] | null {
     });
   const a = shift(1), b = shift(-1);
   return Math.abs(area(a)) < Math.abs(area(b)) ? a : b;
-}
-
-export type GlobeTexture = { w: number; h: number; albedo: TexImageSource; height: TexImageSource };
-
-/** the baked maps (scripts/bake-globe.mjs), fetched and decoded off the main thread */
-export async function loadBakedGlobe(W: 4096 | 2048): Promise<GlobeTexture> {
-  const load = async (name: string) => {
-    const res = await fetch(`${import.meta.env.BASE_URL}globe/${name}-${W}.webp`);
-    if (!res.ok) throw new Error(`globe ${name}-${W}: HTTP ${res.status}`);
-    return createImageBitmap(await res.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
-  };
-  const [albedo, height] = await Promise.all([load("albedo"), load("height")]);
-  return { w: W, h: W / 2, albedo, height };
 }
 
 export function buildGlobeTexture(W = 4096): GlobeTexture {

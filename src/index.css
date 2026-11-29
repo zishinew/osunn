@@ -77,12 +77,6 @@ body {
 [data-reveal="fine-print"] { --reveal-delay: 640ms; --reveal-y: 4px; --reveal-duration: 310ms; }
 .site[data-entered="false"] :is(.cloud-bank, .sticker, .butterfly, .bf-wing) { animation-play-state: paused; }
 
-@media (prefers-reduced-motion: reduce) {
-  .site [data-reveal] { transition: opacity 160ms var(--scene-ease); }
-  .site[data-entered="false"] [data-reveal] { translate: none; }
-  .site :is(.cloud-bank, .sticker, .butterfly, .bf-wing, .gate-label) { animation: none; }
-}
-
 /* ── painted world: sky, meadow, cloud bank, stickers ─────────────────── */
 
 /* the horizon and everything sitting on it hang off gubby's feet */
@@ -739,14 +733,8 @@ body {
   }
 }
 
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+@media (hover: hover) and (pointer: fine) {
   :is(.btn, .icon-link, .sound-btn):hover:not(:active) { scale: 1.04; }
   .gate[aria-busy="false"]:hover .gate-label { translate: 0 -2px; }
   .gubby button:hover img { scale: 1.035; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :is(.btn, .icon-link, .sound-btn, .gate, .gate-label, .gubby img, .hanging-cloud-art) {
-    transition: none;
-  }
 }

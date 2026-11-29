@@ -10,13 +10,22 @@ let analyser: AnalyserNode;
 let freqData: Uint8Array<ArrayBuffer>;
 let timeData: Uint8Array<ArrayBuffer>;
 
-/** created at load so the beat buffers while the "click to enter" screen is up */
+/** created at load; it starts downloading once the scene is ready (preloadBeat), so it doesn't slow the page down */
 let track: HTMLAudioElement | null = null;
 if (typeof window !== "undefined" && site.music.src) {
-  track = new Audio(site.music.src);
+  track = new Audio();
+  const { src, opus } = site.music;
+  track.src = opus && track.canPlayType('audio/webm; codecs="opus"') ? opus : src;
   track.loop = true;
-  track.preload = "auto";
+  track.preload = "none";
   track.addEventListener("error", () => (track = null));
+}
+
+/** start buffering the beat (call once the page's own assets are in) */
+export function preloadBeat() {
+  if (!track || track.preload === "auto") return;
+  track.preload = "auto";
+  track.load();
 }
 
 const spb = () => 60 / site.music.bpm;

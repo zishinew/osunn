@@ -5,6 +5,7 @@ import { Hero, Links } from "./ui/Hero";
 import { SoundToggle } from "./ui/SoundToggle";
 import { site } from "./content";
 import { useStore } from "./store";
+import { preloadBeat } from "./audio/engine";
 import { grainURL } from "./world/paintSky";
 import { HangingClouds } from "./world/HangingClouds";
 import { Sky } from "./world/Sky";
@@ -35,7 +36,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.style.setProperty("--grain", `url(${grainURL()})`);
     const gubby = new Image();
-    gubby.src = "/gubby.png";
+    gubby.src = "/gubby.webp";
     const images = [gubby, ...main.current!.querySelectorAll("img")];
     let stale = false;
     Promise.allSettled(images.map((img) => img.decode())).then(() => {
@@ -44,8 +45,13 @@ export default function App() {
     return () => { stale = true; };
   }, []);
 
+  // the beat downloads after everything the scene needs, so it doesn't compete with it
+  useEffect(() => {
+    if (stageReady && artReady) preloadBeat();
+  }, [stageReady, artReady]);
+
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion="never">
       <main ref={main} className="site fixed inset-0 select-none overflow-hidden" data-entered={entered}>
         <RoughFilter />
         <Sky />

@@ -1,6 +1,6 @@
 // The globe: a single fragment shader ray-casts a sphere on a flat quad (no three.js, no 3D library).
 // Lighting uses the knit/felt height map, so the stitches catch light as the planet turns.
-import type { GlobeTexture } from "./globeTexture";
+import type { GlobeTexture } from "./globeAssets";
 
 const VERT = `#version 300 es
 out vec2 v_p;
@@ -159,6 +159,9 @@ export function createProgram(gl: WebGL2RenderingContext, vertex: string, fragme
  * fragment shader took ~0.25s to compile and blocked the launch).
  */
 function startProgram(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
+  // ask for the extension first: getExtension is a round trip to the GPU process, and after linkProgram it
+  // would sit and wait for the whole compile to finish
+  const parallel = gl.getExtension("KHR_parallel_shader_compile");
   const program = gl.createProgram()!;
   const shaders = ([[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const).map(([type, src]) => {
     const s = gl.createShader(type)!;
@@ -168,7 +171,6 @@ function startProgram(gl: WebGL2RenderingContext, vertex: string, fragment: stri
     return s;
   });
   gl.linkProgram(program);
-  const parallel = gl.getExtension("KHR_parallel_shader_compile");
   const linked = async () => {
     if (parallel) while (!gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) await new Promise((r) => setTimeout(r, 16));
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
@@ -207,6 +209,7 @@ export class GlobeGL {
   readonly compiled: Promise<void>;
   private u: Record<string, WebGLUniformLocation | null> = {};
   private ready = false;
+  private textures: WebGLTexture[] = [];
   private texSize: [number, number] = [1, 1];
   private shadow = { e: new Float32Array(16), rot: 0, k: 0 };
   size = 0;
@@ -236,8 +239,12 @@ export class GlobeGL {
   setTexture(t: GlobeTexture) {
     const gl = this.gl;
     const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
+    // swapping in a sharper texture: let the GPU drop the old pair
+    for (const old of this.textures) gl.deleteTexture(old);
+    this.textures = [];
     const upload = (unit: number, src: TexImageSource) => {
-      const tex = gl.createTexture();
+      const tex = gl.createTexture()!;
+      this.textures.push(tex);
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);

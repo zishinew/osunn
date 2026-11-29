@@ -1,4 +1,4 @@
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { beatNow, level, musicOn, sfxBoing } from "../audio/engine";
 import { site } from "../content";
@@ -6,7 +6,7 @@ import { useStore } from "../store";
 
 import { CharacterShadows, WorldCharacters } from "./Characters";
 import { GlobeGL } from "./globeGL";
-import { buildGlobeTexture, loadBakedGlobe, type GlobeTexture } from "./globeTexture";
+import { loadBakedGlobe, prefetchBakedGlobe, type GlobeTexture } from "./globeAssets";
 
 const BASE_SPIN = 1 / 80; // turns per second
 /** where gubby's visible feet touch down, in gubby.png pixels (342×394): front-left, front-right, back */
@@ -17,17 +17,17 @@ const FEET: [number, number][] = [
 ];
 const START_ROT = 0.08; // Atlantic + Africa/Europe face us first
 
-/** the baked globe; if those files can't be loaded, paint it here instead (slow, but it still works) */
-const loadTexture = (W: 4096 | 2048): Promise<GlobeTexture> =>
-  loadBakedGlobe(W).catch((error) => {
+/** ms after the first frame before the globe's WebGL setup starts (the gate label's fade-in takes ~450) */
+const GL_START_DELAY = 450;
+
+// as soon as the script runs: the scene can't show before the globe has arrived
+if (typeof window !== "undefined") prefetchBakedGlobe(2048);
+
+/** the baked 2048 globe; if those files can't be loaded, paint it here instead (slow, but it still works) */
+const loadTexture = (): Promise<GlobeTexture> =>
+  loadBakedGlobe(2048).catch((error) => {
     console.warn("baked globe unavailable, painting it live", error);
-    return new Promise((resolve, reject) => setTimeout(() => {
-      try {
-        resolve(buildGlobeTexture(W));
-      } catch (e) {
-        reject(e);
-      }
-    }, 30));
+    return import("./globeTexture").then(({ buildGlobeTexture }) => buildGlobeTexture(2048));
   });
 
 export function Stage({ onPrepared }: { onPrepared: () => void }) {
@@ -36,7 +36,6 @@ export function Stage({ onPrepared }: { onPrepared: () => void }) {
   const shadowRef = useRef<HTMLDivElement>(null);
   const swoopShadowRef = useRef<HTMLDivElement>(null);
   const entered = useStore((s) => s.entered);
-  const reducedMotion = useReducedMotion();
   const [ready, setReady] = useState(false);
   const [speech, setSpeech] = useState<{ id: number; text: string } | null>(null);
 
@@ -52,47 +51,65 @@ export function Stage({ onPrepared }: { onPrepared: () => void }) {
   // renderer + texture (the baked knit, at 4096 or 2048 depending on how big the globe shows)
   useEffect(() => {
     const canvas = globeRef.current!;
-    let gl: GlobeGL;
-    try {
-      gl = new GlobeGL(canvas); // throws without WebGL2
-    } catch {
-      onPrepared();
-      return;
-    }
-    const px = canvas.clientWidth * Math.min(devicePixelRatio, 2);
-    const W = px > 900 && gl.maxTexture >= 4096 ? 4096 : 2048;
     let cancelled = false;
-    // the texture downloads while the shaders compile; neither holds up the page
-    Promise.all([loadTexture(W), gl.compiled]).then(([tex]) => {
-      if (cancelled) return;
-      gl.setTexture(tex);
-      live.current.gl = gl;
-      if (import.meta.env.DEV) (window as unknown as { __globe: GlobeGL }).__globe = gl;
-      gl.resize(canvas.clientWidth * Math.min(devicePixelRatio, 2));
-      gl.draw(live.current.rot);
-      setReady(true);
-      onPrepared();
-    }).catch(() => {
-      if (!cancelled) onPrepared();
-    });
     const ro = new ResizeObserver(() => {
       live.current.D = canvas.clientWidth;
       live.current.gl?.resize(canvas.clientWidth * Math.min(devicePixelRatio, 2));
     });
     ro.observe(canvas);
     live.current.D = canvas.clientWidth;
+
+    const start = () => {
+      if (cancelled) return;
+      let gl: GlobeGL;
+      try {
+        gl = new GlobeGL(canvas); // throws without WebGL2
+      } catch {
+        onPrepared();
+        return;
+      }
+      const px = canvas.clientWidth * Math.min(devicePixelRatio, 2);
+      const sharp = px > 900 && gl.maxTexture >= 4096;
+      // the 2048 texture (1.5 MB, already downloading) gets the scene up; on big screens the 4096 one
+      // (3.9 MB) follows and swaps in, usually before the visitor has clicked in
+      Promise.all([loadTexture(), gl.compiled]).then(([tex]) => {
+        if (cancelled) return;
+        gl.setTexture(tex);
+        live.current.gl = gl;
+        if (import.meta.env.DEV) (window as unknown as { __globe: GlobeGL }).__globe = gl;
+        gl.resize(canvas.clientWidth * Math.min(devicePixelRatio, 2));
+        gl.draw(live.current.rot);
+        setReady(true);
+        onPrepared();
+        if (sharp) {
+          loadBakedGlobe(4096).then((hi) => {
+            if (cancelled) return;
+            gl.setTexture(hi);
+            gl.draw(live.current.rot);
+          }, () => {}); // stays at 2048
+        }
+      }).catch(() => {
+        if (!cancelled) onPrepared();
+      });
+    };
+    // Setting up WebGL stalls drawing for up to a second on a first visit, so let "click to enter" paint and
+    // finish fading in first; the globe texture keeps downloading meanwhile.
+    let timer = 0;
+    const frame = requestAnimationFrame(() => (timer = window.setTimeout(start, GL_START_DELAY)));
     return () => {
       cancelled = true;
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
       ro.disconnect();
     };
   }, [onPrepared]);
 
   // spin up when the visitor enters
   useEffect(() => {
-    if (!entered || reducedMotion) return;
+    if (!entered) return;
     const id = setTimeout(() => (live.current.vel = 0.45), 300);
     return () => clearTimeout(id);
-  }, [entered, reducedMotion]);
+  }, [entered]);
 
   // one loop: globe spin with inertia + gubby's bounce
   useEffect(() => {
@@ -103,7 +120,7 @@ export function Stage({ onPrepared }: { onPrepared: () => void }) {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const L = live.current;
-      if (!L.drag && !reducedMotion) {
+      if (!L.drag) {
         const target = BASE_SPIN;
         L.vel += (target - L.vel) * (1 - Math.exp(-dt * 1.2));
         L.rot += L.vel * dt;
@@ -130,8 +147,8 @@ export function Stage({ onPrepared }: { onPrepared: () => void }) {
         const phase = b - beat;
         const accent = (beat & 1) === 0 ? 1 : 0.6;
         const amp = musicOn() ? 0.034 + level() * 0.028 : 0.016;
-        const bop = reducedMotion ? 0 : Math.pow(1 - phase, 3) * amp * accent;
-        const waddle = reducedMotion ? 0 : Math.sin(b * Math.PI) * 0.9;
+        const bop = Math.pow(1 - phase, 3) * amp * accent;
+        const waddle = Math.sin(b * Math.PI) * 0.9;
         const sy = 1 - bop - h.squash * 0.18 + (h.y < 0 ? 0.06 : 0);
         const sx = 1 + bop * 0.8 + h.squash * 0.14 - (h.y < 0 ? 0.04 : 0);
         el.style.transform = `translate3d(-54%, ${(h.y * unit).toFixed(2)}px, 0) rotate(${(waddle + h.spin).toFixed(2)}deg) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
@@ -163,16 +180,14 @@ export function Stage({ onPrepared }: { onPrepared: () => void }) {
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [entered, reducedMotion]);
+  }, [entered]);
 
   const poke = () => {
     const n = useStore.getState().poke();
     const h = live.current.hop;
-    if (!reducedMotion) {
-      h.vy = -(n % 4 === 0 ? 780 : 560);
-      h.y = Math.min(h.y, -0.01);
-      h.spin = (n % 2 ? -1 : 1) * 8;
-    }
+    h.vy = -(n % 4 === 0 ? 780 : 560);
+    h.y = Math.min(h.y, -0.01);
+    h.spin = (n % 2 ? -1 : 1) * 8;
     sfxBoing(n % 4 === 0);
     setSpeech({ id: performance.now(), text: site.gubbySays[(n - 1) % site.gubbySays.length] });
   };
@@ -246,7 +261,7 @@ export function Stage({ onPrepared }: { onPrepared: () => void }) {
       >
         <div ref={gubbyRef} className="gubby">
           <button type="button" className="pointer-events-auto block size-full cursor-pointer" onClick={poke} aria-label="poke gubby">
-            <img src="/gubby.png" alt="" draggable={false} className="block size-full" />
+            <img src="/gubby.webp" alt="" draggable={false} className="block size-full" />
           </button>
         </div>
 
