@@ -1,7 +1,7 @@
 // The knitted earth, LBP-style: steel-blue knit ocean with felt continents appliquéd on top.
 // Produces an equirectangular colour map + a matching height map (for lighting the relief).
 // The site loads a baked copy from public/globe/ (painting it live froze the page on launch) and only
-// imports this module if those files fail: after changing anything here, run `npm run bake:globe`.
+// imports this module if those files fail: after changing anything here, run `npm run bake:art`.
 import { feltTexture, stampColour, stampHeight, yarn } from "../art/knit";
 import { canvas, ctx2d, rng } from "../art/rand";
 import { LAND, SEAS, antarctica, biome, type Biome } from "./continents";

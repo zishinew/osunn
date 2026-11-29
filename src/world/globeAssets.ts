@@ -1,4 +1,4 @@
-// The globe's baked maps (made by scripts/bake-globe.mjs from globeTexture.ts), as WebP files in public/globe/.
+// The globe's baked maps (made by scripts/bake-art.mjs from globeTexture.ts), as WebP files in public/globe/.
 // Kept apart from the painter so the page doesn't download the painting code it normally never runs.
 
 export type GlobeTexture = { w: number; h: number; albedo: TexImageSource; height: TexImageSource };
@@ -21,7 +21,7 @@ export function prefetchBakedGlobe(W: 4096 | 2048) {
   for (const name of ["albedo", "height"]) download(name, W).catch(() => {});
 }
 
-/** the baked maps (scripts/bake-globe.mjs), fetched and decoded off the main thread */
+/** the baked maps (scripts/bake-art.mjs), fetched and decoded off the main thread */
 export async function loadBakedGlobe(W: 4096 | 2048): Promise<GlobeTexture> {
   const load = async (name: string) =>
     createImageBitmap(await download(name, W), { colorSpaceConversion: "none", premultiplyAlpha: "none" });

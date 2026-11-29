@@ -13,9 +13,28 @@
     <link rel="preload" href="/lbp/oddsock.webp" as="image" type="image/webp" />
     <link rel="preload" href="/lbp/toggle.webp" as="image" type="image/webp" />
     <link rel="preload" href="/lbp/swoop.webp" as="image" type="image/webp" />
+    <link rel="preload" href="/sky/cloud-bank.webp" as="image" type="image/webp" />
+    <style>
+      /* the loading screen, painted before any script arrives; it looks like the gate (src/ui/Gate.tsx),
+         which replaces it, keeps the label pulsing in step, and turns it into "click to enter" when ready */
+      .boot {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(rgb(16 60 130 / 16%), rgb(16 60 130 / 16%)), radial-gradient(ellipse at 48% 39%, #3f9ddd, #207dbe);
+        color: #fff;
+        font: 650 16px/1.5 "Geist Variable", "Geist", ui-sans-serif, system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        cursor: progress;
+      }
+      .boot-label { animation: boot-pulse 2.4s ease-in-out infinite; }
+      @keyframes boot-pulse { 50% { opacity: 0.55; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="boot" role="status"><span class="boot-label">loading…</span></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -102,9 +102,16 @@ function paintFooting(g: CanvasRenderingContext2D, scene: Scene, plot: Plot) {
   const random = rng(seed + 120);
   const tufts = [-0.79, -0.48, -0.03, 0.25, 0.63, 0.81];
 
-  g.save();
-  g.lineCap = "round";
-  g.filter = `blur(${0.58 * scale}px)`;
+  // Blades and flowers go onto a patch that is blurred once as it's laid down. (Each draw through the blur
+  // filter costs a full-canvas blur pass, and these ~370 of them stalled the launch for over a second.)
+  const blur = 0.58 * scale;
+  const pad = Math.ceil(blur * 3);
+  const left = Math.floor(x - size - 24 * scale) - pad;
+  const top = Math.floor(ground - size * 0.22 - 24 * scale) - pad;
+  const patch = canvas(Math.ceil(x + size + 24 * scale) + pad - left, Math.ceil(ground + size * 0.18 + 8 * scale) + pad - top);
+  const brush = ctx2d(patch, true);
+  brush.translate(-left, -top);
+  brush.lineCap = "round";
   const blades = plot.shrub ? 84 : 35;
   for (let i = 0; i < blades; i++) {
     const tuft = tufts[i % tufts.length];
@@ -113,9 +120,9 @@ function paintFooting(g: CanvasRenderingContext2D, scene: Scene, plot: Plot) {
     const py = ground + (random() * 0.21 - 0.13 + Math.sin(tuft * 11) * 0.064) * size;
     const length = (2 + depth * depth * 6 + random() ** 1.7 * 11) * scale;
     const col = MEADOW_GREENS[(random() * MEADOW_GREENS.length) | 0];
-    g.strokeStyle = css(col, 0.87 + random() * 0.15, 0.31 + random() * 0.46);
-    g.lineWidth = (0.55 + random() * 1.9) * scale;
-    grassStroke(g, px, py, length, (random() - 0.5) * 0.78 + u * 0.35);
+    brush.strokeStyle = css(col, 0.87 + random() * 0.15, 0.31 + random() * 0.46);
+    brush.lineWidth = (0.55 + random() * 1.9) * scale;
+    grassStroke(brush, px, py, length, (random() - 0.5) * 0.78 + u * 0.35);
   }
   const flowers = plot.shrub ? 7 : 3;
   for (let i = 0; i < flowers; i++) {
@@ -124,8 +131,11 @@ function paintFooting(g: CanvasRenderingContext2D, scene: Scene, plot: Plot) {
     const py = ground + (random() * 0.18 - 0.07) * size;
     const [color] = MEADOW_FLOWERS[(i + seed) % MEADOW_FLOWERS.length];
     const radius = (0.6 + 1.6 * depth + random() * 1.0) * scale;
-    flowerDab(g, px, py, radius, random() * 6, css(color, 0.99, 0.63 + random() * 0.19), scale);
+    flowerDab(brush, px, py, radius, random() * 6, css(color, 0.99, 0.63 + random() * 0.19), scale);
   }
+  g.save();
+  g.filter = `blur(${blur}px)`;
+  g.drawImage(patch, left, top);
   g.restore();
 }
 

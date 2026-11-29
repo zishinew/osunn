@@ -1,12 +1,11 @@
 import { useEffect, useRef } from "react";
 import { Painted } from "./Painted";
-import { paintBackdrop, paintCloudBank } from "./paintSky";
+import { paintBackdrop } from "./paintSky";
 import { paintButterflyBody, paintNotes, paintRainbow, paintStar, paintWingLilac, paintWingPink } from "./stickers";
 
 // The painted world behind the globe: sky + meadow (one canvas, repainted on resize),
 // a big cloud bank sitting on the horizon behind gubby, and a few stickers.
-
-const cloudBank = () => paintCloudBank(1);
+// The cloud bank is paintCloudBank, baked to an image (npm run bake:art): painting it took ~0.3s on launch.
 
 /** two wings flap around a body, all drawn in gubby's style */
 function Butterfly({ className, wing, delay = 0 }: { className: string; wing: () => HTMLCanvasElement; delay?: number }) {
@@ -60,7 +59,7 @@ export function Sky() {
       <div ref={probe} className="horizon-probe" />
       <div className="scene-anchor" data-reveal="cloud-bank">
         <div className="cloud-bank">
-          <Painted paint={cloudBank} className="block h-auto w-full" />
+          <img src="/sky/cloud-bank.webp" width={1600} height={600} alt="" draggable={false} className="block h-auto w-full" />
         </div>
       </div>
       <div className="sticker-anchor">

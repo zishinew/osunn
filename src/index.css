@@ -691,13 +691,14 @@ body {
   cursor: pointer;
   background: rgba(16, 60, 130, 0.16);
 }
-.gate[aria-busy="true"] { cursor: wait; }
+.gate[aria-busy="true"] { cursor: progress; }
 .gate-label {
+  display: block;
   font-size: 16px;
   font-weight: 650;
   color: #fff;
-  animation: pulse 2.4s ease-in-out infinite;
 }
+.gate-pulse { animation: pulse 2.4s ease-in-out infinite; }
 @keyframes pulse {
   0%,
   100% {

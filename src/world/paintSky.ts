@@ -195,7 +195,10 @@ export function paintBackdrop(c: HTMLCanvasElement, w: number, h: number, hz: nu
 
 type Puff = { x: number; y: number; r: number };
 
-/** one big cumulus bank: a tall tower left of centre, stepping down to the right, bottom lost in haze */
+/**
+ * one big cumulus bank: a tall tower left of centre, stepping down to the right, bottom lost in haze.
+ * The site shows a baked copy (public/sky/cloud-bank.webp): after changing this, run `npm run bake:art -- sky`.
+ */
 export function paintCloudBank(seed = 1, W = 1600, H = 600) {
   const c = canvas(W, H);
   const g = ctx2d(c);
@@ -314,7 +317,7 @@ export function paintCloudBank(seed = 1, W = 1600, H = 600) {
 /** fine paper grain as a data URL, for an overlay that ties the art together */
 export function grainURL(size = 220) {
   const c = canvas(size, size);
-  const g = ctx2d(c);
+  const g = ctx2d(c, true); // read back right away: on the GPU that waited ~0.2s behind the rest of the launch
   const img = g.createImageData(size, size);
   const r = rng(77);
   for (let i = 0; i < img.data.length; i += 4) {

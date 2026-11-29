@@ -17,9 +17,6 @@ const FEET: [number, number][] = [
 ];
 const START_ROT = 0.08; // Atlantic + Africa/Europe face us first
 
-/** ms after the first frame before the globe's WebGL setup starts (the gate label's fade-in takes ~450) */
-const GL_START_DELAY = 450;
-
 // as soon as the script runs: the scene can't show before the globe has arrived
 if (typeof window !== "undefined") prefetchBakedGlobe(2048);
 
@@ -92,14 +89,11 @@ export function Stage({ onPrepared }: { onPrepared: () => void }) {
         if (!cancelled) onPrepared();
       });
     };
-    // Setting up WebGL stalls drawing for up to a second on a first visit, so let "click to enter" paint and
-    // finish fading in first; the globe texture keeps downloading meanwhile.
-    let timer = 0;
-    const frame = requestAnimationFrame(() => (timer = window.setTimeout(start, GL_START_DELAY)));
+    // next frame, so the first one paints first (and a remount in development doesn't set up WebGL twice)
+    const frame = requestAnimationFrame(start);
     return () => {
       cancelled = true;
       cancelAnimationFrame(frame);
-      clearTimeout(timer);
       ro.disconnect();
     };
   }, [onPrepared]);

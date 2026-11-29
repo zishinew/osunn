@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "bake:globe": "node scripts/bake-globe.mjs"
+    "bake:art": "node scripts/bake-art.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
