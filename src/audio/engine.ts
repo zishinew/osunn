@@ -46,6 +46,7 @@ export function startAudio(muted: boolean) {
   void ctx.resume();
   if (track) {
     ctx.createMediaElementSource(track).connect(master);
+    track.muted = muted;
     track.currentTime = 0;
     void track.play().catch(() => {});
   }
@@ -62,9 +63,18 @@ export function startAudio(muted: boolean) {
   });
 }
 
+let muteTimer = 0;
 export function setMuted(m: boolean) {
   if (!ctx) return;
+  master.gain.cancelScheduledValues(ctx.currentTime);
   master.gain.setTargetAtTime(m ? 0 : VOLUME, ctx.currentTime, 0.08);
+  // The gain fades everything out, but iPhones don't always send a media element's sound through Web Audio,
+  // so the track would play on at full volume there. Muting the element itself (once the fade is done) makes
+  // sure. Its volume can't be set on iOS, but muted can.
+  clearTimeout(muteTimer);
+  if (!track) return;
+  if (m) muteTimer = window.setTimeout(() => track && (track.muted = true), 320);
+  else track.muted = false;
 }
 
 /** true while the beat is playing (muting only turns the volume down, so the clock keeps going) */
