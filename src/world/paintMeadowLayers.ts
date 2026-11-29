@@ -36,7 +36,7 @@ function paintShrub(g: CanvasRenderingContext2D, scene: Scene, x: number, y: num
   const { scale, horizon } = scene;
   const pad = Math.ceil(Math.max(scale * 4, width * 0.08));
   const patch = canvas(Math.ceil(width + pad * 2), Math.ceil(height + pad * 2));
-  const brush = ctx2d(patch);
+  const brush = ctx2d(patch, true); // CPU, like the layers it's drawn into
   const ground = height + pad;
   const top = y - ground;
   const branches = clusters(patch.width / 2, ground, width, height, seed);
@@ -133,7 +133,9 @@ function paintFooting(g: CanvasRenderingContext2D, scene: Scene, plot: Plot) {
 export function paintMeadowLayers(rear: HTMLCanvasElement, front: HTMLCanvasElement, width: number, height: number, horizon: number, plots: Plot[]) {
   rear.width = front.width = width;
   rear.height = front.height = height;
-  const back = ctx2d(rear), near = ctx2d(front);
+  // CPU canvases: the grass blades are each drawn through a blur filter, ~400 blur passes that froze the
+  // screen for ~0.7s on the GPU (see ctx2d)
+  const back = ctx2d(rear, true), near = ctx2d(front, true);
   const scene = { horizon, height, scale: meadowStrokeScale(width, height) };
 
   for (const plot of plots) {

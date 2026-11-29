@@ -26,8 +26,13 @@ export function canvas(w: number, h: number) {
   return c;
 }
 
-export function ctx2d(c: HTMLCanvasElement) {
-  return c.getContext("2d", { willReadFrequently: false })!;
+/**
+ * `cpu`: draw on the CPU instead of the GPU (must be chosen on the canvas' first getContext). Worth it for
+ * canvases that draw many small things through a blur filter: on the GPU every one of those draws becomes
+ * its own blur pass, which stalls the whole screen; on the CPU the same picture takes a few ms.
+ */
+export function ctx2d(c: HTMLCanvasElement, cpu = false) {
+  return c.getContext("2d", { willReadFrequently: cpu })!;
 }
 
 export function hexToRgb(hex: string): [number, number, number] {
