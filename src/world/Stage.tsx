@@ -6,7 +6,7 @@ import { useStore } from "../store";
 
 import { CharacterShadows, WorldCharacters } from "./Characters";
 import { GlobeGL } from "./globeGL";
-import { buildGlobeTexture, type GlobeTexture } from "./globeTexture";
+import { buildGlobeTexture, loadBakedGlobe, type GlobeTexture } from "./globeTexture";
 
 const BASE_SPIN = 1 / 80; // turns per second
 /** where gubby's visible feet touch down, in gubby.png pixels (342×394): front-left, front-right, back */
@@ -17,15 +17,18 @@ const FEET: [number, number][] = [
 ];
 const START_ROT = 0.08; // Atlantic + Africa/Europe face us first
 
-let texturePromise: Promise<GlobeTexture> | null = null;
-const loadTexture = (W: number) =>
-  (texturePromise ??= new Promise((resolve, reject) => setTimeout(() => {
-    try {
-      resolve(buildGlobeTexture(W));
-    } catch (error) {
-      reject(error);
-    }
-  }, 30)));
+/** the baked globe; if those files can't be loaded, paint it here instead (slow, but it still works) */
+const loadTexture = (W: 4096 | 2048): Promise<GlobeTexture> =>
+  loadBakedGlobe(W).catch((error) => {
+    console.warn("baked globe unavailable, painting it live", error);
+    return new Promise((resolve, reject) => setTimeout(() => {
+      try {
+        resolve(buildGlobeTexture(W));
+      } catch (e) {
+        reject(e);
+      }
+    }, 30));
+  });
 
 export function Stage({ onPrepared }: { onPrepared: () => void }) {
   const globeRef = useRef<HTMLCanvasElement>(null);
@@ -46,24 +49,21 @@ export function Stage({ onPrepared }: { onPrepared: () => void }) {
     D: 0,
   });
 
-  // renderer + texture (the knit is generated on the client, sized to the screen)
+  // renderer + texture (the baked knit, at 4096 or 2048 depending on how big the globe shows)
   useEffect(() => {
     const canvas = globeRef.current!;
     let gl: GlobeGL;
     try {
-      if (!GlobeGL.supported()) {
-        onPrepared();
-        return;
-      }
-      gl = new GlobeGL(canvas);
+      gl = new GlobeGL(canvas); // throws without WebGL2
     } catch {
       onPrepared();
       return;
     }
     const px = canvas.clientWidth * Math.min(devicePixelRatio, 2);
-    const W = px > 900 && GlobeGL.maxTexture() >= 4096 ? 4096 : 2048;
+    const W = px > 900 && gl.maxTexture >= 4096 ? 4096 : 2048;
     let cancelled = false;
-    loadTexture(W).then((tex) => {
+    // the texture downloads while the shaders compile; neither holds up the page
+    Promise.all([loadTexture(W), gl.compiled]).then(([tex]) => {
       if (cancelled) return;
       gl.setTexture(tex);
       live.current.gl = gl;

@@ -153,6 +153,33 @@ export function createProgram(gl: WebGL2RenderingContext, vertex: string, fragme
   }
 }
 
+/**
+ * Start compiling and linking a shader pair without waiting for it. With KHR_parallel_shader_compile the driver
+ * works in the background and `linked` polls for it, so the page keeps drawing meanwhile (the globe's big
+ * fragment shader took ~0.25s to compile and blocked the launch).
+ */
+function startProgram(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
+  const program = gl.createProgram()!;
+  const shaders = ([[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const).map(([type, src]) => {
+    const s = gl.createShader(type)!;
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    gl.attachShader(program, s);
+    return s;
+  });
+  gl.linkProgram(program);
+  const parallel = gl.getExtension("KHR_parallel_shader_compile");
+  const linked = async () => {
+    if (parallel) while (!gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) await new Promise((r) => setTimeout(r, 16));
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      const log = shaders.map((s) => gl.getShaderInfoLog(s)).join("\n") + (gl.getProgramInfoLog(program) ?? "");
+      throw new Error(log.trim() || "shader link error");
+    }
+    for (const s of shaders) gl.deleteShader(s);
+  };
+  return { program, linked };
+}
+
 const TILT = -0.22; // north pole leans away, so the mid-latitudes ride over the top
 const ROLL = -0.08; // axis leans a little, like a desk globe
 
@@ -176,45 +203,40 @@ function viewMatrix() {
 export class GlobeGL {
   private gl: WebGL2RenderingContext;
   private prog: WebGLProgram;
+  /** resolves once the shaders are ready; setTexture waits for it */
+  readonly compiled: Promise<void>;
   private u: Record<string, WebGLUniformLocation | null> = {};
   private ready = false;
   private texSize: [number, number] = [1, 1];
   private shadow = { e: new Float32Array(16), rot: 0, k: 0 };
   size = 0;
 
-  static supported() {
-    try {
-      return !!document.createElement("canvas").getContext("webgl2");
-    } catch {
-      return false;
-    }
-  }
-
   constructor(private canvas: HTMLCanvasElement) {
     const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false });
     if (!gl) throw new Error("webgl2 unavailable");
     this.gl = gl;
-    const p = createProgram(gl, VERT, FRAG);
-    this.prog = p;
-    gl.useProgram(p);
-    for (const n of ["u_alb", "u_h", "u_rot", "u_px", "u_size", "u_view", "u_sh", "u_shRot", "u_shK"])
-      this.u[n] = gl.getUniformLocation(p, n);
-    gl.uniform1i(this.u.u_alb, 0);
-    gl.uniform1i(this.u.u_h, 1);
-    gl.uniformMatrix3fv(this.u.u_view, false, viewMatrix());
-    gl.bindVertexArray(gl.createVertexArray());
     gl.clearColor(0, 0, 0, 0);
+    const { program: p, linked } = startProgram(gl, VERT, FRAG);
+    this.prog = p;
+    this.compiled = linked().then(() => {
+      gl.useProgram(p);
+      for (const n of ["u_alb", "u_h", "u_rot", "u_px", "u_size", "u_view", "u_sh", "u_shRot", "u_shK"])
+        this.u[n] = gl.getUniformLocation(p, n);
+      gl.uniform1i(this.u.u_alb, 0);
+      gl.uniform1i(this.u.u_h, 1);
+      gl.uniformMatrix3fv(this.u.u_view, false, viewMatrix());
+      gl.bindVertexArray(gl.createVertexArray());
+    });
   }
 
-  static maxTexture() {
-    const gl = document.createElement("canvas").getContext("webgl2");
-    return gl ? (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) : 2048;
+  get maxTexture() {
+    return this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE) as number;
   }
 
   setTexture(t: GlobeTexture) {
     const gl = this.gl;
     const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
-    const upload = (unit: number, src: HTMLCanvasElement) => {
+    const upload = (unit: number, src: TexImageSource) => {
       const tex = gl.createTexture();
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -229,6 +251,8 @@ export class GlobeGL {
     };
     upload(0, t.albedo);
     upload(1, t.height);
+    // the GPU has its own copy now
+    for (const src of [t.albedo, t.height]) if (src instanceof ImageBitmap) src.close();
     this.texSize = [t.w, t.h];
     this.ready = true;
   }

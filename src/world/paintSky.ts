@@ -68,19 +68,6 @@ export function flowerDab(g: CanvasRenderingContext2D, x: number, y: number, rad
   g.fill();
 }
 
-function addGrain(g: CanvasRenderingContext2D, w: number, h: number, amount: number, seed: number) {
-  const img = g.getImageData(0, 0, w, h);
-  const d = img.data;
-  const r = rng(seed);
-  for (let i = 0; i < d.length; i += 4) {
-    const v = (r() - 0.5) * amount * 2;
-    d[i] += v;
-    d[i + 1] += v;
-    d[i + 2] += v;
-  }
-  g.putImageData(img, 0, 0);
-}
-
 /** sky + horizon + meadow. `hz` is the horizon height in canvas px. */
 export function paintBackdrop(c: HTMLCanvasElement, w: number, h: number, hz: number) {
   c.width = w;
@@ -203,8 +190,7 @@ export function paintBackdrop(c: HTMLCanvasElement, w: number, h: number, hz: nu
   haze.addColorStop(1, "rgba(232,244,248,0)");
   g.fillStyle = haze;
   g.fillRect(0, hz - HAZE_SKY * s, w, (HAZE_SKY + HAZE_FIELD) * s);
-
-  addGrain(g, w, h, 2.5, 5);
+  // no per-pixel grain here: reading the canvas back stalls the GPU, and the .grain overlay covers it
 }
 
 type Puff = { x: number; y: number; r: number };
