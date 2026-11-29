@@ -48,8 +48,11 @@
       .gate[data-state="leaving"] { opacity: 0; visibility: hidden; pointer-events: none; }
       .gate:focus { outline: none; }
 
-      /* the same cloud bank that sits behind gubby in the scene, low on the horizon */
+      /* the same cloud bank that sits behind gubby in the scene, low on the horizon. It's sized by the width, so
+         --rise caps how far its tallest cloud (12% down the image) comes up: on short or very wide screens it would
+         otherwise climb behind the words */
       .gate-clouds {
+        --rise: min(38%, 22svh);
         position: absolute;
         left: 50%;
         bottom: 0;
@@ -57,10 +60,10 @@
         aspect-ratio: 8 / 3;
         background: url(/sky/cloud-bank.webp) center top / 100% auto no-repeat;
         opacity: 0.9;
-        translate: -50% 50%;
+        translate: -50% calc(88% - var(--rise));
         transition: translate 700ms var(--ease), opacity 500ms ease;
       }
-      .gate[data-state="leaving"] .gate-clouds { translate: -50% 62%; opacity: 0; }
+      .gate[data-state="leaving"] .gate-clouds { translate: -50% calc(88% - var(--rise) * 0.6); opacity: 0; }
 
       .gate-body {
         position: absolute;
@@ -69,13 +72,13 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding-bottom: 4svh;
+        padding-bottom: 7svh;
       }
 
       /* gubby, grooving on the beat: a squash on every beat, a sway across two */
       .gate-gubby {
         position: relative;
-        height: clamp(118px, 21svh, 196px);
+        height: clamp(64px, 21svh, 240px);
         aspect-ratio: 342 / 394;
         opacity: 0;
         translate: 0 10px;
@@ -133,7 +136,7 @@
       /* the wordmark, like the title it becomes; it waits for its font so it never shows in a fallback face */
       .gate-title {
         margin-top: clamp(14px, 2.4svh, 26px);
-        font-size: clamp(58px, 9.4vw, 116px);
+        font-size: clamp(min(58px, 13svh), min(9.4vw, 14svh), 150px);
         line-height: 1;
         font-weight: 720;
         letter-spacing: -0.055em;
@@ -154,8 +157,8 @@
       .gate-status {
         display: grid;
         place-items: center;
-        height: 48px;
-        margin-top: clamp(18px, 3svh, 30px);
+        height: clamp(32px, 5.4svh, 52px);
+        margin-top: clamp(14px, 3svh, 32px);
         transition: opacity 220ms ease, scale 300ms var(--ease);
       }
       .gate-status > * { grid-area: 1 / 1; }
@@ -195,7 +198,7 @@
         display: block;
         padding: 4px 10px;
         border-radius: 6px;
-        font-size: clamp(16px, 1.5vw, 19px);
+        font-size: clamp(16px, min(1.5vw, 2.4svh), 22px);
         font-weight: 600;
         letter-spacing: 0.01em;
         text-shadow: 0 1px 2px rgb(12 60 100 / 0.3), 0 2px 10px rgb(12 60 100 / 0.25);
@@ -209,9 +212,7 @@
       @media (hover: none) and (pointer: coarse) {
         .gate-cta .click { display: none; }
         .gate-cta .tap { display: inline; }
-      }
-      .gate:focus-visible .gate-cta { outline: 2px solid #fff; outline-offset: 2px; }
-    </style>
+      }    </style>
   </head>
   <body>
     <button id="gate" class="gate" type="button" data-state="loading" aria-busy="true" aria-label="loading" autofocus>
