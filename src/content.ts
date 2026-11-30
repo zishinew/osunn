@@ -8,6 +8,8 @@ export const site = {
   links: [
     { id: "instagram", label: "instagram", href: "https://www.instagram.com/prod.osunn/" },
     { id: "tiktok", label: "tiktok", href: "https://www.tiktok.com/@prod.osunn" },
+    { id: "youtube", label: "youtube", href: "https://youtube.com/@prodbyosunn" },
+    { id: "behance", label: "behance", href: "https://be.net/osunn" },
   ],
   /**
    * Background beat ("absent", 156 BPM, A minor). Lives in public/beat.mp3 and starts on "click to enter".

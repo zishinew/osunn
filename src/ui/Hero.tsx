@@ -2,9 +2,9 @@ import { motion } from "motion/react";
 import { sfxPop } from "../audio/engine";
 import { site, type LinkId } from "../content";
 import { useStore } from "../store";
-import { InstagramIcon, TikTokIcon } from "./icons";
+import { BehanceIcon, InstagramIcon, TikTokIcon, YouTubeIcon } from "./icons";
 
-const ICONS: Record<LinkId, typeof InstagramIcon> = { instagram: InstagramIcon, tiktok: TikTokIcon };
+const ICONS: Record<LinkId, typeof InstagramIcon> = { instagram: InstagramIcon, tiktok: TikTokIcon, youtube: YouTubeIcon, behance: BehanceIcon };
 
 const rise = (delay: number, y = 12) => ({
   initial: { opacity: 0, y, filter: "blur(6px)" },
